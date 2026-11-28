@@ -224,6 +224,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 .xx{background:#111!important;color:#fff!important;border-color:transparent!important}
 .preview-text{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin:10px 0 0;word-break:break-word}
 .tiny{font-size:12.5px;color:var(--muted);line-height:1.5}
+.inp{width:100%;font:inherit;font-size:15px;color:var(--text);background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
+.inp:focus{outline:2px solid var(--accent);outline-offset:1px}
+.joinrow{display:flex;gap:8px}
+.joinrow .inp{text-transform:uppercase;letter-spacing:.25em;font-weight:800;text-align:center}
+.joinrow .btn{flex:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:16px 0 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+.err{color:var(--bad);min-height:1em;margin:8px 0 0}
+.code-big{font-family:var(--f-display);font-weight:800;font-size:44px;letter-spacing:.18em;color:var(--accent);margin:6px 0 4px}
+.online-dot{color:var(--good)} .offline-dot{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;z-index:80;
   background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;transition:.25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -284,7 +294,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
     </div>
     <div class="seg" id="modeSeg">
       <button data-mode="ai" class="on">vs Computer</button>
-      <button data-mode="pvp">vs Friend</button>
+      <button data-mode="pvp">Same phone</button>
+      <button data-mode="online">Online 🌐</button>
     </div>
     <div id="aiOpts">
       <span class="lbl">Opponent</span>
@@ -297,6 +308,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       </div>
     </div>
     <p class="tiny" id="pvpNote" hidden>Two players share this device. The board stays put; take turns.</p>
+    <div id="onOpts" hidden>
+      <p class="tiny" id="onUnavailable" hidden>Online play works on the Royal Chess website: hassanb77.github.io/royal-chess</p>
+      <label class="lbl" for="nameIn">Your name</label>
+      <input class="inp" id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="nickname">
+      <span class="lbl">Start a game and invite a friend</span>
+      <div class="seg" id="onColorSeg">
+        <button data-c="w"><span class="g">♔&#xFE0E;</span>White</button>
+        <button data-c="r" class="on">Random</button>
+        <button data-c="b"><span class="g">♚&#xFE0E;</span>Black</button>
+      </div>
+      <button class="btn primary wide" id="createBtn" style="margin-top:10px">Create game</button>
+      <div class="or">or join your friend's game</div>
+      <div class="joinrow" style="margin-top:10px">
+        <input class="inp" id="codeIn" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Game code">
+        <button class="btn" id="joinBtn">Join</button>
+      </div>
+      <p class="tiny err" id="onErr"></p>
+    </div>
     <span class="lbl">Board style</span>
     <div class="swatches" id="swSetup"></div>
     <button class="btn primary wide start" id="startBtn">Start game</button>
@@ -315,6 +344,23 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       <button class="btn ghost" id="ovNew">New game</button>
     </div>
     <button class="btn ghost wide" id="ovView" style="margin-top:8px">View final board</button>
+  </div>
+</div>
+
+<!-- Waiting for friend -->
+<div class="modal" id="waitModal" hidden>
+  <div class="mcard center">
+    <div class="big-emoji">📨</div>
+    <h2>Invite your friend</h2>
+    <p style="margin:0">Send the invite link, or tell them this code:</p>
+    <div class="code-big" id="waitCode"></div>
+    <p class="tiny" style="margin:0 0 16px">The game starts as soon as they open the link. Keep this page open.</p>
+    <div class="ov-actions">
+      <button class="btn primary" id="waitInvite">Send invite link</button>
+      <button class="btn" id="waitCopy">Copy code</button>
+      <button class="btn ghost" id="waitCancel">Cancel game</button>
+    </div>
+    <button class="btn ghost wide" id="waitClose" style="margin-top:8px">Look at the board while I wait</button>
   </div>
 </div>
 
@@ -337,10 +383,23 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 <div class="toast" id="toast"></div>
 <canvas id="confetti"></canvas>
 
+<!-- Firebase (online play). Blocked inside the Claude preview; works on the website. -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
 // After you host the game (e.g. https://royalchess.yoursite.com), put that address here so share links point to it.
 const SHARE_URL = 'https://hassanb77.github.io/royal-chess/';
+// Firebase web config for online play (these values are public identifiers, not passwords).
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAg-Qke7uTLGdGkv8oBwmO5_3Dh_8owlQk",
+  authDomain: "royal-chess-7dcb3.firebaseapp.com",
+  databaseURL: "https://royal-chess-7dcb3-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "royal-chess-7dcb3",
+  storageBucket: "royal-chess-7dcb3.firebasestorage.app",
+  messagingSenderId: "417443843351",
+  appId: "1:417443843351:web:a3001cdd4c3fe4d46d3b52"
+};
 
 /* ======================= ENGINE ======================= */
 const FILES='abcdefgh';
@@ -611,7 +670,13 @@ function material(b){
   return {caps,diff:sw-sb};
 }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1900);}
-function canHumanMove(){return G.started&&!G.over&&!G.thinking&&!G.promo&&(G.mode==='pvp'||G.state.turn===G.human);}
+function canHumanMove(){
+  if(!G.started||G.over||G.thinking||G.promo)return false;
+  if(G.mode==='pvp')return true;
+  if(G.mode==='online'&&!(G.room&&G.room.loaded))return false;
+  return G.state.turn===G.human;
+}
+const uci=m=>sqName(m.from)+sqName(m.to)+(m.promo||'');
 
 /* ---------- render ---------- */
 function renderBoard(anim){
@@ -648,11 +713,18 @@ function animate(m){
   slide(m.from,m.to);
   if(m.castle){const map={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.to];slide(map[0],map[1]);}
 }
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function cardHTML(color){
   const lv=LEVELS[G.level],ai=G.mode==='ai';
   const isBot=ai&&color!==G.human;
-  const name=ai?(isBot?lv.name:'You'):(color==='w'?'White':'Black');
-  const sub=ai?(isBot?`${lv.tag} bot`:`Playing ${color==='w'?'White':'Black'}`):'Pass and play';
+  let name=ai?(isBot?lv.name:'You'):(color==='w'?'White':'Black');
+  let sub=ai?(isBot?`${lv.tag} bot`:`Playing ${color==='w'?'White':'Black'}`):'Pass and play';
+  if(G.mode==='online'){
+    const me=color===G.human,r=G.room;
+    name=esc(me?`${myName()} (you)`:(r?r.oppName:'Friend'));
+    sub=me?`Playing ${color==='w'?'White':'Black'}`:
+      (r&&r.oppOnline?'<span class="online-dot">●</span> Online':'<span class="offline-dot">○</span> '+(r&&r.oppEver?'Offline':'Not joined yet'));
+  }
   const av=isBot?`<div class="avatar">${lv.emoji}</div>`:
     `<div class="avatar glyph">${color==='w'?'♔':'♚'}${VS}</div>`;
   const {caps,diff}=material(G.state.board);
@@ -667,6 +739,13 @@ function statusText(){
   if(G.over)return {t:overSummary().short,warn:false};
   if(G.thinking)return {t:`${LEVELS[G.level].name} is thinking…`};
   const chk=inCheck(s);
+  if(G.mode==='online'){
+    const r=G.room;
+    if(!r||!r.loaded)return {t:'Connecting…'};
+    if(!r.oppEver&&!r.oppOnline)return {t:'Waiting for your friend'};
+    if(s.turn===G.human)return {t:chk?'Check! Your move':'Your move',warn:chk};
+    return {t:`${r.oppName}'s move`+(r.oppOnline?'':' (offline)')};
+  }
   if(G.mode==='ai'){
     if(s.turn===G.human)return {t:chk?'Check! Your move':'Your move',warn:chk};
     return {t:'…'};
@@ -689,8 +768,8 @@ function renderSide(){
       h+=`<div class="mrow"><span class="n">${i/2+1}.</span><span class="${i===last?'cur':''}">${G.moves[i]}</span><span class="${i+1===last?'cur':''}">${G.moves[i+1]||''}</span></div>`;}
     mv.innerHTML=h;mv.scrollTop=mv.scrollHeight;}
   // controls
-  $('#bUndo').disabled=G.thinking||!G.history.length;
-  $('#bHint').disabled=!canHumanMove();
+  $('#bUndo').disabled=G.thinking||!G.history.length||G.mode==='online';
+  $('#bHint').disabled=!canHumanMove()||G.mode==='online';
   $('#bResign').disabled=!!G.over||!G.started;
   $('#soundLbl').textContent=settings.sound?'Sound':'Muted';
   $('#waves').style.display=settings.sound?'':'none';
@@ -715,16 +794,21 @@ function tryMove(from,to,anim){
   if(c.length>1){showPromo(c,anim);return true;}
   commit(c[0],anim);return true;
 }
-function commit(m,anim){
+function commit(m,anim,silent){
+  const ply=G.moves.length;
+  const mine=G.mode==='online'&&G.room&&G.state.turn===G.human;
   const sanStr=san(G.state,m,G.all);
   G.history.push({state:G.state,lastMove:G.lastMove});
   G.moves.push(sanStr);
   G.state=makeMove(G.state,m);G.lastMove=m;G.selected=-1;G.legal=[];G.hint=null;
   G.all=legalMoves(G.state);
   checkOver();
-  if(!G.over){if(inCheck(G.state))sfx.check();else if(m.cap)sfx.capture();else sfx.move();}
-  else if(m.cap)sfx.capture();else sfx.move();
+  if(!silent){
+    if(!G.over&&inCheck(G.state))sfx.check();else if(m.cap)sfx.capture();else sfx.move();
+  }
+  if(silent)return;
   render(anim?m:null);
+  if(mine)G.room.ref.child('moves/'+String(ply).padStart(3,'0')).set(uci(m)).catch(()=>toast('Move not sent. Check your internet.'));
   if(G.over)finishGame();else maybeAI();
 }
 function checkOver(){
@@ -809,7 +893,7 @@ boardEl.addEventListener('pointercancel',e=>endDrag(e,true));
 
 /* ---------- controls ---------- */
 $('#bUndo').onclick=()=>{
-  if(G.thinking||!G.history.length)return;
+  if(G.thinking||!G.history.length||G.mode==='online')return;
   let n=1;
   if(G.mode==='ai'&&G.state.turn===G.human)n=2;
   if(G.history.length<n)return;
@@ -819,7 +903,7 @@ $('#bUndo').onclick=()=>{
   render();maybeAI();
 };
 $('#bHint').onclick=()=>{
-  if(!canHumanMove())return;
+  if(!canHumanMove()||G.mode==='online')return;
   $('#status').textContent='Finding a good move…';
   setTimeout(()=>{const m=bestMove(G.state,4,900,0);if(!m)return;G.hint=m;G.selected=-1;G.legal=[];render();toast('Try the highlighted move');},30);
 };
@@ -831,9 +915,10 @@ $('#bResign').onclick=()=>{
   const b=$('#bResign'),l=$('#resignLbl');
   if(!armed){b.classList.add('armed');l.textContent='Tap again';armed=setTimeout(()=>{armed=0;b.classList.remove('armed');l.textContent='Resign';},2500);return;}
   clearTimeout(armed);armed=0;b.classList.remove('armed');l.textContent='Resign';
-  const loser=G.mode==='ai'?G.human:G.state.turn;
+  const loser=G.mode==='pvp'?G.state.turn:G.human;
   G.gameId++;G.thinking=false;
   G.over={type:'resign',winner:other(loser)};
+  if(G.mode==='online'&&G.room)G.room.ref.child('meta/result').set({type:'resign',winner:other(loser)}).catch(()=>{});
   render();finishGame();
 };
 $('#bNew').onclick=openSetup;
@@ -845,6 +930,11 @@ function overSummary(){
   const drawWhy={stalemate:'Stalemate',fifty:'50-move rule',material:'Not enough pieces to checkmate',repetition:'Same position three times'};
   if(!o.winner)return {kind:'draw',emoji:'🤝',title:'Draw',short:'Draw · '+drawWhy[o.type],text:`${drawWhy[o.type]}. A solid result after ${n} moves.`};
   const how=o.type==='mate'?'checkmate':'resignation';
+  if(G.mode==='online'){
+    const opp=G.room?G.room.oppName:'Your friend';
+    if(o.winner===G.human)return {kind:'win',emoji:'🏆',title:'You win!',short:`You win by ${how}`,text:`You beat ${opp} by ${how} in ${n} moves.`};
+    return {kind:'loss',emoji:'😤',title:`${opp} wins`,short:`${opp} wins by ${how}`,text:`${opp} won by ${how} after ${n} moves. Ask for a rematch!`};
+  }
   if(ai){
     if(o.winner===G.human)return {kind:'win',emoji:'🏆',title:'You win!',short:`You win by ${how}`,
       text:`You beat ${lv.name}, the ${lv.tag} bot, by ${how} in ${n} moves.`+(G.level<3?' Ready for a tougher opponent?':' That was the toughest bot.')};
@@ -855,6 +945,8 @@ function overSummary(){
   return {kind:'win',emoji:'👑',title:`${w} wins!`,short:`${w} wins by ${how}`,text:`${w} won by ${how} in ${n} moves.`};
 }
 function finishGame(){
+  if(!G.over||G.over.shown)return;
+  G.over.shown=true;
   const sm=overSummary();
   if(G.mode==='ai'&&!G.over.counted){
     G.over.counted=true;
@@ -868,14 +960,18 @@ function finishGame(){
     $('#over').hidden=false;renderSide();
   },650);
 }
+function resetBoard(){
+  G.state=startState();G.history=[];G.moves=[];G.all=legalMoves(G.state);
+  G.selected=-1;G.legal=[];G.lastMove=null;G.over=null;G.thinking=false;G.hint=null;G.promo=null;G.started=true;
+  $('#promo').hidden=true;$('#over').hidden=true;
+}
 function newGame(){
+  leaveRoom();
   G.gameId++;
   G.mode=settings.mode;G.level=settings.level;
   G.human=settings.mode==='pvp'?'w':(settings.color==='r'?(Math.random()<.5?'w':'b'):settings.color);
   G.flipped=G.mode==='ai'&&G.human==='b';
-  G.state=startState();G.history=[];G.moves=[];G.all=legalMoves(G.state);
-  G.selected=-1;G.legal=[];G.lastMove=null;G.over=null;G.thinking=false;G.hint=null;G.promo=null;G.started=true;
-  $('#promo').hidden=true;$('#over').hidden=true;
+  resetBoard();
   render();sfx.start();
   if(G.mode==='ai')toast(G.human==='w'?'You play White. Your move!':`You play Black. ${LEVELS[G.level].name} moves first.`);
   maybeAI();
@@ -886,7 +982,12 @@ function renderSetup(){
   $('#bots').innerHTML=LEVELS.map((l,i)=>`<button class="bot ${settings.level===i?'on':''}" data-l="${i}"><span class="e">${l.emoji}</span><span><b>${l.name}</b><small>${l.tag} · ${l.blurb}</small><div class="stars">${'★'.repeat(l.stars)}${'☆'.repeat(4-l.stars)}</div></span></button>`).join('');
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===settings.mode));
   document.querySelectorAll('#colorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===settings.color));
-  $('#aiOpts').hidden=settings.mode!=='ai';$('#pvpNote').hidden=settings.mode==='ai';
+  document.querySelectorAll('#onColorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.c===(settings.onColor||'r')));
+  $('#aiOpts').hidden=settings.mode!=='ai';$('#pvpNote').hidden=settings.mode!=='pvp';
+  $('#onOpts').hidden=settings.mode!=='online';$('#startBtn').hidden=settings.mode==='online';
+  $('#onUnavailable').hidden=ONLINE_OK;
+  $('#createBtn').disabled=$('#joinBtn').disabled=!ONLINE_OK;
+  if(document.activeElement!==$('#nameIn'))$('#nameIn').value=settings.name||'';
   renderSwatches();
 }
 function openSetup(){$('#over').hidden=true;renderSetup();$('#setup').hidden=false;}
@@ -897,14 +998,15 @@ $('#startBtn').onclick=()=>{ac();save('settings',settings);$('#setup').hidden=tr
 $('#setup').addEventListener('click',e=>{if(e.target.id==='setup'&&G.started)$('#setup').hidden=true;});
 
 /* ---------- game-over modal ---------- */
-$('#ovRematch').onclick=()=>{$('#over').hidden=true;newGame();};
+$('#ovRematch').onclick=()=>{$('#over').hidden=true;if(G.mode==='online')onlineRematch();else newGame();};
 $('#ovNew').onclick=openSetup;
 $('#ovView').onclick=()=>{$('#over').hidden=true;};
 $('#over').addEventListener('click',e=>{if(e.target.id==='over')$('#over').hidden=true;});
 $('#ovShare').onclick=()=>{
   const sm=overSummary(),lv=LEVELS[G.level],n=Math.ceil(G.moves.length/2);
   let t;
-  if(G.mode==='ai'&&sm.kind==='win')t=`🏆 I just beat ${lv.name}, the ${lv.tag} bot, in ${n} moves on Royal Chess! Think you can beat it? ♞`;
+  if(G.mode==='online'&&sm.kind==='win')t=`🏆 I just beat ${G.room?G.room.oppName:'my friend'} in an online game of Royal Chess! Who wants to challenge me? ♞`;
+  else if(G.mode==='ai'&&sm.kind==='win')t=`🏆 I just beat ${lv.name}, the ${lv.tag} bot, in ${n} moves on Royal Chess! Think you can beat it? ♞`;
   else if(G.mode==='ai'&&sm.kind==='loss')t=`${lv.name} (${lv.tag} bot) just beat me at Royal Chess 😤 Can you do better? ♞`;
   else t=defaultShareText();
   openShare(t);
@@ -917,8 +1019,8 @@ function shareUrl(){
   return /^https?:/.test(h)?h:'';
 }
 function defaultShareText(){return '♞ Play free chess on Royal Chess: four bots from Beginner to Master, or play a friend. No sign-up. Can you beat Atlas?';}
-async function openShare(text){
-  const url=shareUrl(),enc=encodeURIComponent;
+async function openShare(text,urlOverride){
+  const url=urlOverride||shareUrl(),enc=encodeURIComponent;
   if(navigator.share&&url){try{await navigator.share({title:'Royal Chess',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   $('#shareText').textContent=text+(url?' '+url:'');
   const fb=$('#shFb');
@@ -935,7 +1037,7 @@ async function openShare(text){
 }
 $('#shClose').onclick=()=>{$('#shareSheet').hidden=true;};
 $('#shareSheet').addEventListener('click',e=>{if(e.target.id==='shareSheet')$('#shareSheet').hidden=true;});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#shareSheet').hidden=true;$('#over').hidden=true;if(G.started)$('#setup').hidden=true;}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#shareSheet').hidden=true;$('#over').hidden=true;$('#waitModal').hidden=true;if(G.started)$('#setup').hidden=true;}});
 
 /* ---------- confetti ---------- */
 function confetti(){
@@ -953,8 +1055,140 @@ function confetti(){
   })(t0);
 }
 
+/* ---------- online play (Firebase Realtime Database) ---------- */
+let db=null;
+const ONLINE_OK=(()=>{try{
+  if(!FIREBASE_CONFIG||!window.firebase)return false;
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  db=firebase.database();return true;
+}catch(e){return false;}})();
+const PID=(()=>{let p=load('pid',null);if(!p){p=Math.random().toString(36).slice(2,12)+Date.now().toString(36);save('pid',p);}return p;})();
+function myName(){return (settings.name||'').trim().slice(0,16)||'Player';}
+function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+function onErr(msg){$('#onErr').textContent=msg||'';}
+function inviteUrl(code){const u=shareUrl();return u?u.split('#')[0]+'#join-'+code:'';}
+function clearHash(){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+
+function leaveRoom(){
+  const r=G.room;if(!r)return;
+  G.room=null;
+  try{
+    r.ref.child('meta').off();r.ref.child('moves').off();r.ref.child('presence/'+other(r.color)).off();
+    db.ref('.info/connected').off('value',r.onConn);
+    r.presRef.onDisconnect().cancel();r.presRef.remove();
+  }catch(e){}
+  $('#waitModal').hidden=true;clearHash();
+}
+async function createRoom(){
+  if(!ONLINE_OK)return;
+  onErr('');$('#createBtn').disabled=true;
+  try{
+    let code;
+    for(let i=0;i<6;i++){code=genCode();const s=await db.ref('rooms/'+code+'/meta').once('value');if(!s.exists())break;}
+    const pref=settings.onColor||'r';
+    const color=pref==='r'?(Math.random()<.5?'w':'b'):pref;
+    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostColor:color,created:firebase.database.ServerValue.TIMESTAMP});
+    enterRoom(code,color,true);
+  }catch(e){onErr('Could not create a game. Check your internet and try again.');}
+  $('#createBtn').disabled=false;
+}
+async function joinRoom(raw){
+  if(!ONLINE_OK)return false;
+  const code=(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==5){onErr('A game code has 5 letters or numbers.');return false;}
+  onErr('');
+  try{
+    const mref=db.ref('rooms/'+code+'/meta');
+    const s=await mref.once('value');
+    if(!s.exists()){onErr(`No game found with code ${code}. Check the code with your friend.`);return false;}
+    const m=s.val();
+    if(m.host===PID){enterRoom(code,m.hostColor,true);return true;}
+    const tx=await mref.child('guest').transaction(g=>(g==null||g===PID)?PID:undefined);
+    if(!tx.committed){onErr('That game already has two players. Ask your friend for a new code.');return false;}
+    await mref.child('guestName').set(myName());
+    enterRoom(code,other(m.hostColor),false);
+    return true;
+  }catch(e){onErr('Could not join. Check your internet and try again.');return false;}
+}
+function enterRoom(code,color,isHost){
+  leaveRoom();
+  $('#setup').hidden=true;$('#over').hidden=true;
+  G.gameId++;G.mode='online';G.human=color;G.flipped=color==='b';
+  resetBoard();
+  const ref=db.ref('rooms/'+code);
+  const room=G.room={code,ref,color,isHost,oppName:'Friend',oppOnline:false,oppEver:false,followed:false,loaded:false};
+  room.presRef=ref.child('presence/'+color);
+  room.onConn=s=>{if(s.val()&&G.room===room){room.presRef.onDisconnect().remove();room.presRef.set(true);}};
+  db.ref('.info/connected').on('value',room.onConn);
+  ref.child('presence/'+other(color)).on('value',s=>{
+    if(G.room!==room)return;
+    const on=!!s.val();
+    if(on&&!room.oppOnline&&room.loaded){toast(`${room.oppName} is here. Let's play!`);sfx.start();}
+    room.oppOnline=on;if(on){room.oppEver=true;$('#waitModal').hidden=true;}
+    renderSide();
+  });
+  ref.child('meta').on('value',s=>{
+    if(G.room!==room)return;
+    const m=s.val()||{};
+    room.oppName=String((isHost?m.guestName:m.hostName)||'Friend').slice(0,16);
+    if(m.guest)room.oppEver=true;
+    if(m.result&&!G.over){G.over={type:m.result.type,winner:m.result.winner};render();finishGame();}
+    if(m.next&&!room.followed){room.followed=true;toast('Rematch! Colours swapped.');joinRoom(m.next);return;}
+    renderSide();
+  });
+  const movesRef=ref.child('moves');
+  movesRef.once('value').then(s=>{
+    if(G.room!==room)return;
+    const v=s.val()||{};
+    Object.keys(v).sort().forEach(k=>applyRemote(+k,v[k],true));
+    room.loaded=true;render();
+    if(G.over)finishGame();
+    movesRef.on('child_added',c=>{if(G.room===room)applyRemote(+c.key,c.val(),false);});
+  }).catch(()=>toast('Could not load the game. Check your internet.'));
+  try{location.hash='join-'+code;}catch(e){}
+  render();
+  if(isHost)showWait();else toast(`You joined. You play ${color==='w'?'White':'Black'}.`);
+}
+function applyRemote(ply,u,silent){
+  if(ply!==G.moves.length||G.over)return;
+  const m=G.all.find(x=>uci(x)===u);if(!m)return;
+  commit(m,!silent,silent);
+}
+function showWait(){
+  const r=G.room;if(!r||r.oppOnline)return;
+  $('#waitCode').textContent=r.code;$('#waitModal').hidden=false;
+}
+async function onlineRematch(){
+  const r=G.room;if(!r)return;
+  const color=other(r.color),code=genCode();
+  try{
+    await db.ref('rooms/'+code+'/meta').set({host:PID,hostName:myName(),hostColor:color,guest:null,created:firebase.database.ServerValue.TIMESTAMP});
+    r.followed=true;
+    const tx=await r.ref.child('meta/next').transaction(n=>n?undefined:code);
+    if(tx.committed)enterRoom(code,color,true);
+    else{db.ref('rooms/'+code+'/meta').remove().catch(()=>{});joinRoom(tx.snapshot.val());}
+  }catch(e){toast('Could not start a rematch. Check your internet.');}
+}
+$('#nameIn').addEventListener('input',e=>{settings.name=e.target.value.slice(0,16);save('settings',settings);});
+$('#onColorSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.onColor=b.dataset.c;save('settings',settings);renderSetup();});
+$('#createBtn').onclick=()=>{ac();if(!(settings.name||'').trim()){onErr('Type your name first, so your friend knows who invited them.');$('#nameIn').focus();return;}save('settings',settings);createRoom();};
+$('#joinBtn').onclick=()=>{ac();if(!(settings.name||'').trim()){onErr('Type your name first.');$('#nameIn').focus();return;}save('settings',settings);joinRoom($('#codeIn').value);};
+$('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#joinBtn').click();});
+$('#waitInvite').onclick=()=>{const c=G.room&&G.room.code;if(!c)return;openShare(`♞ ${myName()} invited you to a game of chess on Royal Chess! Tap the link to join (game code ${c}).`,inviteUrl(c));};
+$('#waitCopy').onclick=async()=>{const c=G.room&&G.room.code;if(!c)return;try{await navigator.clipboard.writeText(c);toast('Code copied');}catch(e){toast('Code: '+c);}};
+$('#waitCancel').onclick=()=>{const r=G.room;if(r&&!r.oppEver)r.ref.child('meta').remove().catch(()=>{});leaveRoom();G.mode='ai';resetBoard();G.started=false;render();openSetup();};
+$('#waitClose').onclick=()=>{$('#waitModal').hidden=true;};
+
 /* ---------- boot ---------- */
-renderSwatches();render();openSetup();
+renderSwatches();render();
+const joinMatch=location.hash.match(/^#join-([A-Z0-9]{5})$/i);
+if(joinMatch){
+  settings.mode='online';openSetup();
+  $('#codeIn').value=joinMatch[1].toUpperCase();
+  if(!ONLINE_OK)onErr('Online play is not available here.');
+  else if((settings.name||'').trim())joinRoom(joinMatch[1]);
+  else{onErr('Type your name, then tap Join.');}
+}else openSetup();
 </script>
 
 </html>

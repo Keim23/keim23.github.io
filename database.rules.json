@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "$code.length === 5",
+        "meta": {
+          ".write": "$code.length === 5",
+          ".validate": "newData.hasChildren(['host', 'hostColor'])",
+          "hostName": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "guestName": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "hostColor": { ".validate": "newData.val() === 'w' || newData.val() === 'b'" },
+          "next": { ".validate": "newData.isString() && newData.val().length === 5" }
+        },
+        "moves": {
+          "$ply": {
+            ".write": "$code.length === 5 && !data.exists()",
+            ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 5"
+          }
+        },
+        "presence": {
+          "$color": {
+            ".write": "$color === 'w' || $color === 'b'",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    }
+  }
+}
