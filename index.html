@@ -234,6 +234,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 .err{color:var(--bad);min-height:1em;margin:8px 0 0}
 .code-big{font-family:var(--f-display);font-weight:800;font-size:44px;letter-spacing:.18em;color:var(--accent);margin:6px 0 4px}
 .online-dot{color:var(--good)} .offline-dot{color:var(--muted)}
+.lbbtn{border:1px solid var(--border);background:var(--chip);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700}
+.lbbtn:hover{border-color:var(--accent)}
+.lb{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums}
+.lb li{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--chip)}
+.lb li.me{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lb .pos{font-size:15px;font-weight:800;text-align:center;color:var(--muted)}
+.lb .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lb .wn{color:var(--muted);font-size:12.5px}
+.lb .pt{font-weight:800;color:var(--accent);min-width:48px;text-align:right}
+.lb.mini li{padding:6px 8px;font-size:14px}
+.lbmodal .lb{max-height:min(52vh,460px);overflow:auto}
+.ovlb{background:var(--chip);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px;text-align:left}
+.ovlb b{color:var(--accent)}
+.ovlb .joinrow{margin-top:8px}
+.ovlb .joinrow .inp{text-transform:none;letter-spacing:0;font-weight:600;text-align:left}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;z-index:80;
   background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;transition:.25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -247,7 +262,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       <div class="logo" aria-hidden="true">♞&#xFE0E;</div>
       <div><h1>Royal Chess</h1><p>Free to play · no sign-up</p></div>
     </div>
-    <div class="stats" id="stats" aria-label="Your record against the bots"></div>
+    <div class="stats"><div class="stats" id="stats" aria-label="Your record against the bots"></div><button class="lbbtn" id="lbOpen" hidden>🏆 Leaderboard</button></div>
   </header>
 
   <main class="layout">
@@ -271,6 +286,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
         <button class="cbtn" id="bNew" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New game</button>
       </div>
       <div class="panel"><h3>Moves</h3><div class="moves" id="moves"></div></div>
+      <div class="panel" id="lbPanel" hidden>
+        <h3>Top players this week</h3>
+        <ol class="lb mini" id="lbMini"><li><span class="nm" style="grid-column:1/-1;color:var(--muted);font-weight:500">Loading…</span></li></ol>
+        <button class="btn ghost wide" id="lbMore" style="margin-top:8px">See full leaderboard</button>
+      </div>
       <div class="panel"><h3>Board style</h3><div class="swatches" id="swSide"></div></div>
       <div class="panel invite">
         <h3>Challenge your friends</h3>
@@ -338,12 +358,25 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
     <div class="big-emoji" id="ovEmoji"></div>
     <h2 id="ovTitle"></h2>
     <p id="ovText"></p>
+    <div class="ovlb" id="ovLb" hidden></div>
     <div class="ov-actions">
       <button class="btn primary" id="ovShare">Share result</button>
       <button class="btn" id="ovRematch">Rematch</button>
       <button class="btn ghost" id="ovNew">New game</button>
     </div>
     <button class="btn ghost wide" id="ovView" style="margin-top:8px">View final board</button>
+  </div>
+</div>
+
+<!-- Leaderboard -->
+<div class="modal lbmodal" id="lbModal" hidden>
+  <div class="mcard">
+    <h2 style="font-family:var(--f-display);margin:0 0 12px">🏆 Leaderboard</h2>
+    <div class="seg" id="lbSeg"><button data-b="week" class="on">This week</button><button data-b="all">All time</button></div>
+    <p class="tiny" style="margin:10px 0 0">Points per win: Sunny 1 · Milo 2 · Nova 4 · Atlas 8 · online friend 5. Wins using Undo or Hint don't count. The weekly board restarts every Monday.</p>
+    <ol class="lb" id="lbList"></ol>
+    <p class="tiny" id="lbYou" style="margin:10px 0 0"></p>
+    <button class="btn ghost wide" id="lbClose" style="margin-top:8px">Close</button>
   </div>
 </div>
 
@@ -385,8 +418,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 
 <!-- Firebase (online play). Blocked inside the Claude preview; works on the website. -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script><script>
 /* ======================= CONFIG ======================= */
 // After you host the game (e.g. https://royalchess.yoursite.com), put that address here so share links point to it.
 const SHARE_URL = 'https://hassanb77.github.io/royal-chess/';
@@ -897,6 +929,7 @@ $('#bUndo').onclick=()=>{
   let n=1;
   if(G.mode==='ai'&&G.state.turn===G.human)n=2;
   if(G.history.length<n)return;
+  G.assisted=true;
   for(let i=0;i<n;i++){const h=G.history.pop();G.state=h.state;G.lastMove=h.lastMove;G.moves.pop();}
   G.over=null;G.selected=-1;G.legal=[];G.hint=null;G.all=legalMoves(G.state);
   $('#over').hidden=true;
@@ -904,6 +937,7 @@ $('#bUndo').onclick=()=>{
 };
 $('#bHint').onclick=()=>{
   if(!canHumanMove()||G.mode==='online')return;
+  G.assisted=true;
   $('#status').textContent='Finding a good move…';
   setTimeout(()=>{const m=bestMove(G.state,4,900,0);if(!m)return;G.hint=m;G.selected=-1;G.legal=[];render();toast('Try the highlighted move');},30);
 };
@@ -957,12 +991,13 @@ function finishGame(){
   setTimeout(()=>{
     if(sm.kind==='win'){sfx.win();confetti();}else if(sm.kind==='loss')sfx.lose();else sfx.draw();
     $('#ovEmoji').textContent=sm.emoji;$('#ovTitle').textContent=sm.title;$('#ovText').textContent=sm.text;
+    lbAfterGame(sm);
     $('#over').hidden=false;renderSide();
   },650);
 }
 function resetBoard(){
   G.state=startState();G.history=[];G.moves=[];G.all=legalMoves(G.state);
-  G.selected=-1;G.legal=[];G.lastMove=null;G.over=null;G.thinking=false;G.hint=null;G.promo=null;G.started=true;
+  G.selected=-1;G.legal=[];G.lastMove=null;G.over=null;G.thinking=false;G.hint=null;G.promo=null;G.started=true;G.assisted=false;
   $('#promo').hidden=true;$('#over').hidden=true;
 }
 function newGame(){
@@ -1178,6 +1213,82 @@ $('#waitInvite').onclick=()=>{const c=G.room&&G.room.code;if(!c)return;openShare
 $('#waitCopy').onclick=async()=>{const c=G.room&&G.room.code;if(!c)return;try{await navigator.clipboard.writeText(c);toast('Code copied');}catch(e){toast('Code: '+c);}};
 $('#waitCancel').onclick=()=>{const r=G.room;if(r&&!r.oppEver)r.ref.child('meta').remove().catch(()=>{});leaveRoom();G.mode='ai';resetBoard();G.started=false;render();openSetup();};
 $('#waitClose').onclick=()=>{$('#waitModal').hidden=true;};
+
+/* ---------- leaderboard ---------- */
+const LB_OK=ONLINE_OK;
+const LB_POINTS=[1,2,4,8],ONLINE_POINTS=5;
+let lbView='week';
+function weekId(){return 'w'+Math.floor((Date.now()/86400000+3)/7);} // weeks start Monday 00:00 UTC
+function myUid(){return PID;}
+async function recordWin(pts){
+  const name=myName();
+  for(const board of[weekId(),'all']){
+    const ref=db.ref(`lb/${board}/${PID}`);
+    const v=(await ref.once('value')).val();
+    // the name is fixed after the first win on each board
+    await ref.set({n:v?v.n:name,p:(v?v.p:0)+pts,w:(v?v.w:0)+1,t:firebase.database.ServerValue.TIMESTAMP});
+  }
+}
+async function fetchBoard(which,limit){
+  const board=which==='week'?weekId():'all';
+  const s=await db.ref('lb/'+board).orderByChild('p').limitToLast(limit).once('value');
+  const rows=[];s.forEach(c=>{const v=c.val()||{};rows.push({uid:c.key,n:v.n,p:v.p||0,w:v.w||0});});
+  return rows.reverse();
+}
+function lbRows(rows,me){
+  if(!rows.length)return '<li><span class="nm" style="grid-column:1/-1;color:var(--muted);font-weight:500">No winners yet. Beat a bot to be first!</span></li>';
+  return rows.map((r,i)=>`<li class="${r.uid===me?'me':''}"><span class="pos">${['🥇','🥈','🥉'][i]||i+1}</span><span class="nm">${esc(r.n||'Player')}${r.uid===me?' (you)':''}</span><span class="wn">${r.w} win${r.w===1?'':'s'}</span><span class="pt">${r.p} pts</span></li>`).join('');
+}
+async function refreshMini(){
+  if(!LB_OK)return;
+  try{$('#lbMini').innerHTML=lbRows(await fetchBoard('week',5),myUid());}
+  catch(e){$('#lbMini').innerHTML='<li><span class="nm" style="grid-column:1/-1;color:var(--muted);font-weight:500">Leaderboard is offline right now.</span></li>';}
+}
+async function openLeaderboard(){
+  document.querySelectorAll('#lbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b===lbView));
+  $('#lbModal').hidden=false;$('#lbList').innerHTML='<li><span class="nm" style="grid-column:1/-1;color:var(--muted);font-weight:500">Loading…</span></li>';$('#lbYou').textContent='';
+  try{
+    const rows=await fetchBoard(lbView,50),me=myUid();
+    $('#lbList').innerHTML=lbRows(rows,me);
+    const i=rows.findIndex(r=>r.uid===me);
+    if(i>=0)$('#lbYou').textContent=`You are #${i+1} with ${rows[i].p} points.`;
+    else if(me){
+      const v=(await db.ref(`lb/${lbView==='week'?weekId():'all'}/${me}`).once('value')).val();
+      $('#lbYou').textContent=v?`You have ${v.p} points. Keep winning to reach the top 50!`:'Win a game to get on the board.';
+    }else $('#lbYou').textContent='Win a game to get on the board.';
+  }catch(e){$('#lbList').innerHTML='<li><span class="nm" style="grid-column:1/-1">Could not load the leaderboard. Check your internet.</span></li>';}
+}
+function lbAfterGame(sm){
+  const box=$('#ovLb');box.hidden=true;
+  if(!LB_OK||!G.over||sm.kind!=='win'||(G.mode!=='ai'&&G.mode!=='online'))return;
+  if(G.mode==='online'&&G.over.winner!==G.human)return;
+  if(G.over.lbDone)return;G.over.lbDone=true;
+  box.hidden=false;
+  if(G.assisted){box.innerHTML='No leaderboard points this time: Undo or Hint was used. Win without them to score.';return;}
+  const pts=G.mode==='online'?ONLINE_POINTS:LB_POINTS[G.level];
+  const doSave=()=>{
+    box.innerHTML=`Saving <b>+${pts} points</b> to the leaderboard…`;
+    recordWin(pts).then(()=>{
+      box.innerHTML=`<b>+${pts} points</b> on the leaderboard as <b>${esc(myName())}</b>. <a href="#" id="ovLbOpen" style="color:var(--accent)">See ranking</a>`;
+      $('#ovLbOpen').onclick=e=>{e.preventDefault();openLeaderboard();};
+      refreshMini();
+    }).catch(()=>{box.innerHTML='Points not saved: wins can only be recorded once every 30 seconds, or your internet is off.';});
+  };
+  if((settings.name||'').trim())return doSave();
+  box.innerHTML=`You earned <b>+${pts} points</b>! Type your name to put them on the leaderboard:<div class="joinrow"><input class="inp" id="ovName" maxlength="16" placeholder="Your name" aria-label="Your name"><button class="btn primary" id="ovNameSave">Save</button></div>`;
+  $('#ovNameSave').onclick=()=>{
+    const v=$('#ovName').value.trim().slice(0,16);if(!v){$('#ovName').focus();return;}
+    settings.name=v;save('settings',settings);doSave();
+  };
+}
+$('#lbOpen').onclick=openLeaderboard;$('#lbMore').onclick=openLeaderboard;
+$('#lbClose').onclick=()=>{$('#lbModal').hidden=true;};
+$('#lbModal').addEventListener('click',e=>{if(e.target.id==='lbModal')$('#lbModal').hidden=true;});
+$('#lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbView=b.dataset.b;openLeaderboard();});
+if(LB_OK){
+  $('#lbOpen').hidden=false;$('#lbPanel').hidden=false;
+  refreshMini();setInterval(refreshMini,60000);
+}
 
 /* ---------- boot ---------- */
 renderSwatches();render();
