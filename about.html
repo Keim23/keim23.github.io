@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Royal Chess</title>
+<meta name="description" content="About Royal Chess: free browser chess with bots, online games with friends, daily puzzles and a leaderboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e9efeb;--surface:#fbfdfb;--text:#12292a;--muted:#5a6f6d;--accent:#b9821f;--border:rgba(14,40,40,.1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1a1c;--surface:#13262a;--text:#e8f0ee;--muted:#93a8a5;--accent:#e2ad4c;--border:rgba(255,255,255,.09);color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Manrope,"Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:"Bricolage Grotesque","Segoe UI",sans-serif;letter-spacing:-.01em;line-height:1.2;text-wrap:balance}
+h1{font-size:34px;margin:8px 0 12px} h2{font-size:21px;margin:28px 0 8px}
+a{color:var(--accent)} .back{font-weight:700;text-decoration:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-top:18px}
+ul{padding-left:20px} li{margin:4px 0}
+footer{color:var(--muted);font-size:13px;margin-top:36px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Back to Royal Chess</a>
+  <h1>About Royal Chess</h1>
+  <p>Royal Chess is a free chess game that runs in your web browser on phones and computers. There is nothing to install and no sign-up.</p>
+
+  <h2>What you can do</h2>
+  <ul>
+    <li><b>Play the computer</b> at four levels: Sunny (beginner), Milo (casual), Nova (club) and Atlas (master).</li>
+    <li><b>Play a friend online</b>: create a game and send the invite link or the 5-letter code.</li>
+    <li><b>Play on one device</b>: pass and play with someone sitting next to you.</li>
+    <li><b>Solve the daily puzzle</b>: a new puzzle every day at midnight India time. Puzzles start easy on Monday and get harder towards Saturday.</li>
+    <li><b>Climb the leaderboard</b>: earn points for wins and solved puzzles. There is a weekly board and an all-time board.</li>
+  </ul>
+
+  <h2>How points work</h2>
+  <p>Beating Sunny earns 1 point, Milo 2, Nova 4 and Atlas 8. Beating a friend online earns 5. Solving the daily puzzle earns 3 points on the first try, or 1 point after a wrong try. Games where you used Undo or Hint don't earn points.</p>
+
+  <h2>Credits</h2>
+  <ul>
+    <li>Daily puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess open puzzle database</a>, released under CC0.</li>
+    <li>Chess pieces use the Noto Sans Symbols 2 font by Google, under the SIL Open Font License.</li>
+  </ul>
+
+  <div class="card" id="contact">
+    <h2 style="margin-top:0">Contact</h2>
+    <p style="margin:0">Questions, bug reports or ideas? Email <b id="email">the Royal Chess team (address coming soon)</b>.</p>
+  </div>
+
+  <footer><a href="privacy.html">Privacy policy</a> · © 2026 Royal Chess</footer>
+</main>
+</body>
+</html>

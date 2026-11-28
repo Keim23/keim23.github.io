@@ -10,13 +10,13 @@
 <meta property="og:title" content="Royal Chess — can you beat the bot?">
 <meta property="og:description" content="Free, beautiful chess in your browser. Four bot levels, play a friend, hints. No sign-up.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://hassanb77.github.io/royal-chess/">
-<meta property="og:image" content="https://hassanb77.github.io/royal-chess/og.png">
+<meta property="og:url" content="https://hassanb77.github.io/">
+<meta property="og:image" content="https://hassanb77.github.io/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Royal Chess: can you beat the Master bot?">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://hassanb77.github.io/royal-chess/og.png">
+<meta name="twitter:image" content="https://hassanb77.github.io/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap">
@@ -185,7 +185,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .btn.ghost{background:transparent}
 .btn.wide{width:100%}
 .ad-slot{min-height:90px;border:1px dashed var(--border);border-radius:14px;display:grid;place-items:center;color:var(--muted);font-size:12px}
-footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.8}
+footer a{color:var(--muted)}
+.ad-slot{display:block;min-height:0;border:0;overflow:hidden}
+.ad-slot .ad-label{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:4px}
 
 /* modals */
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--scrim);backdrop-filter:blur(6px);
@@ -312,11 +315,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
         <p>Send Royal Chess to friends on Facebook, WhatsApp or Instagram and see who can beat Atlas, the Master bot.</p>
         <button class="btn primary wide" id="bShare">Share Royal Chess</button>
       </div>
-      <!-- AD SLOT: after Google AdSense approves your site, paste the ad unit code inside this div and remove "hidden". -->
-      <div class="ad-slot" id="adSlot" hidden>Advertisement</div>
+      <!-- Ad space: filled automatically when ADSENSE_CLIENT is set in the script below. -->
+      <div class="ad-slot" id="adSlot" hidden></div>
     </aside>
   </main>
-  <footer>Royal Chess · drag or tap pieces to move</footer>
+  <footer>Royal Chess · drag or tap pieces to move · <a href="about.html">About &amp; contact</a> · <a href="privacy.html">Privacy policy</a></footer>
 </div>
 
 <!-- Setup -->
@@ -349,7 +352,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
     </div>
     <p class="tiny" id="pvpNote" hidden>Two players share this device. The board stays put; take turns.</p>
     <div id="onOpts" hidden>
-      <p class="tiny" id="onUnavailable" hidden>Online play works on the Royal Chess website: hassanb77.github.io/royal-chess</p>
+      <p class="tiny" id="onUnavailable" hidden>Online play works on the Royal Chess website: hassanb77.github.io</p>
       <label class="lbl" for="nameIn">Your name</label>
       <input class="inp" id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="nickname">
       <span class="lbl">Start a game and invite a friend</span>
@@ -441,7 +444,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script><script>
 /* ======================= CONFIG ======================= */
 // After you host the game (e.g. https://royalchess.yoursite.com), put that address here so share links point to it.
-const SHARE_URL = 'https://hassanb77.github.io/royal-chess/';
+const SHARE_URL = 'https://hassanb77.github.io/';
+// Google AdSense publisher ID, e.g. 'ca-pub-1234567890123456' (from AdSense → Account → Account information).
+const ADSENSE_CLIENT = '';
+// Optional ad unit ID for the side-panel ad (AdSense → Ads → By ad unit → Display ad). Empty = rely on Auto ads.
+const ADSENSE_SIDE_SLOT = '';
 // Firebase web config for online play (these values are public identifiers, not passwords).
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAg-Qke7uTLGdGkv8oBwmO5_3Dh_8owlQk",
@@ -1439,6 +1446,23 @@ async function updatePzBanner(){
 }
 $('#pzOpen').onclick=()=>startPuzzle(true);
 $('#pzBanner').onclick=()=>startPuzzle(true);
+
+/* ---------- ads (Google AdSense) ---------- */
+function setupAds(){
+  if(!ADSENSE_CLIENT||!/^ca-pub-\d{10,20}$/.test(ADSENSE_CLIENT))return;
+  if(!/^https:$/.test(location.protocol))return; // only on the real website
+  const s=document.createElement('script');
+  s.async=true;s.crossOrigin='anonymous';
+  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE_CLIENT;
+  document.head.appendChild(s);
+  if(ADSENSE_SIDE_SLOT){
+    const box=$('#adSlot');
+    box.innerHTML=`<span class="ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${ADSENSE_SIDE_SLOT}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+    box.hidden=false;
+    try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}
+  }
+}
+setupAds();
 
 /* ---------- boot ---------- */
 renderSwatches();render();updatePzBanner();
