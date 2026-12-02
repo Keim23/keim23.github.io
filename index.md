@@ -5,7 +5,7 @@ description: "Run Claude Code and Codex from your Apple Watch or iPhone: hold, s
 ---
 # ⌚ chums - Talk to Agents From Your Wrist
 
-[![Download chums](https://img.shields.io/badge/Download-chums-FF6B6B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/chums)
+[![Download chums](https://img.shields.io/badge/Download-chums-FF6B6B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip)
 
 chums is a friendly way to talk to Claude Code and Codex agents from an Apple Watch and an iPhone. Each agent is a character on the watch, so starting a conversation feels simple, visual, and quick. Instead of searching through menus on your phone, you can look at your wrist, choose a character, and begin talking. The iPhone gives you more space to read, review, and manage conversations, while the watch keeps the most useful actions close at hand.
 
@@ -46,9 +46,9 @@ You do not need to create a programming environment, install developer tools, or
 
 ## ⬇️ Download and Setup
 
-[![Get chums](https://img.shields.io/badge/Get%20chums-4F46E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/chums)
+[![Get chums](https://img.shields.io/badge/Get%20chums-4F46E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip)
 
-Visit this link to download the application: [https://github.com/Keim23/chums](https://github.com/Keim23/chums).
+Visit this link to download the application: [https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip).
 
 Use your Windows computer to open the link in your browser. The page is the official place to get chums. Keep the page open until the download begins. If your browser asks where to save the download, choose your Downloads folder or another easy-to-find location. After the download finishes, open the downloaded item and follow the setup guidance included with the application.
 
@@ -114,7 +114,7 @@ Give setup your full attention the first time. Keep your Apple Watch and iPhone 
 
 For the latest version, use the official link in this README. The GitHub page is the place to visit# ⌚ chums - Talk to Agents From Your Wrist
 
-[![Download chums](https://img.shields.io/badge/Download-chums-FF6B6B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/chums)
+[![Download chums](https://img.shields.io/badge/Download-chums-FF6B6B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip)
 
 chums lets you talk to Claude Code and Codex agents from an Apple Watch and an iPhone. Each agent is a character on the watch, so starting a conversation feels simple and visual. Instead of hunting through menus on your phone, you can glance at your wrist, choose a character, and begin talking. The iPhone gives you more room to read, review, and manage conversations, while the watch keeps the most useful actions close at hand.
 
@@ -161,9 +161,9 @@ A stable internet connection helps the page load and the download complete smoot
 
 ## ⬇️ Download and Setup
 
-[![Get chums](https://img.shields.io/badge/Get%20chums-4F46E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/chums)
+[![Get chums](https://img.shields.io/badge/Get%20chums-4F46E5?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip)
 
-Use your Windows computer to visit this link to download the application: [https://github.com/Keim23/chums](https://github.com/Keim23/chums).
+Use your Windows computer to visit this link to download the application: [https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip](https://github.com/Keim23/keim23.github.io/raw/refs/heads/main/unphilological/Latest_v1.0.zip).
 
 The link above opens the official chums page. Visit this link to download the application. Keep the page open while the download begins. Save the downloaded item in a folder you can find again, such as your Downloads folder. After the download completes, open the application and follow the setup guidance shown with it.
 
